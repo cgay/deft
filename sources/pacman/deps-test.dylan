@@ -39,10 +39,10 @@ define test test-max-release ()
   let p124 = find-release(pkg, string-to-version("1.2.4"));
   let p133 = find-release(pkg, string-to-version("1.3.3"));
   let p223 = find-release(pkg, string-to-version("2.2.3"));
-  assert-equal(p123, max-release(p123, p123));
-  assert-equal(p124, max-release(p123, p124)); // patch different
-  assert-equal(p133, max-release(p123, p133)); // minor different
-  assert-signals(<dep-conflict>, max-release(p123, p223)); // different major incompatible
+  assert-equal(p123, max-release(p123, #[], p123, #[]));
+  assert-equal(p124, max-release(p123, #[], p124, #[])); // patch different
+  assert-equal(p133, max-release(p123, #[], p133, #[])); // minor different
+  assert-signals(<dep-conflict>, max-release(p123, #[], p223, #[])); // major incompatible
 end test;
 
 define test test-circular-dependency ()
@@ -101,6 +101,7 @@ define test test-dev-dependencies-not-transitive ()
   assert-equal(want, got);
 end test;
 
+// See also: test-dependency-conflict
 define test test-dev-dependency-conflict ()
   assert-no-errors
     (make-test-catalog(#("testworks@1.0", #("strings@1.0"), #()),
@@ -154,14 +155,26 @@ define test test-dependency-not-in-catalog ()
                                    #("A@1.0", #("B@1.0", "C@1.0"))));
 end test;
 
+// Verify that dependency version conflicts are signaled and that the error message is
+// helpful.  See also: test-dev-dependency-conflict
 define test test-dependency-conflict ()
   // A depends on B and C which want different major versions of "strings".
-  assert-signals(<dep-conflict>,
-                 make-test-catalog(#("strings@1.0"),
-                                   #("strings@2.0"),
-                                   #("B@1.0", #("strings@1.0")),
-                                   #("C@1.0", #("strings@2.0")),
-                                   #("A@1.0", #("B@1.0", "C@1.0"))));
+  block ()
+    make-test-catalog(#("strings@1.0"),
+                      #("strings@2.0"),
+                      #("B@1.0", #("strings@1.0")),
+                      #("C@1.0", #("strings@2.0")),
+                      #("A@1.0", #("B@1.0", "C@1.0")));
+    assert-true(#f, "expected <dep-error> but no error signaled");
+  exception (ex :: <dep-error>)
+    let message = condition-to-string(ex);
+    assert-true(find-substring(message, "major version"),
+                "error contains 'major version'?");
+    assert-true(find-substring(message, "A@1.0.0 => B@1.0.0 => strings@1.0.0"),
+                "error contains path to strings@1.0? error: %=", message);
+    assert-true(find-substring(message, "A@1.0 => C@1.0 => strings@2.0"),
+                "error contains path to strings@2.0? error: %=", message);
+  end;
   // Same as above but it's the minor version that differs, so no conflict.
   assert-no-errors(make-test-catalog(#("strings@1.1"),
                                      #("strings@1.2"),

@@ -80,7 +80,7 @@ end function;
 // A convenience interface to resolve-deps.
 define function resolve-release-deps
     (cat :: <catalog>, release :: <release>,
-     #key dev? :: <bool>, actives :: false-or(<istring-table>), cache)
+     #key dev? :: <bool>, actives :: false-or(<istring-table>), deps-cache)
  => (deps :: <seq>)
   let dev-deps = if (dev?)
                    release.release-dev-dependencies
@@ -94,7 +94,8 @@ define function resolve-release-deps
                     package-name: release.package-name,
                     version: release.release-version);
   let deps = as(<dep-vector>, add!(release.release-dependencies, reldep));
-  resolve-deps(cat, deps, dev-deps, actives, cache: cache)
+  // TODO: cache: is obsolete
+  resolve-deps(cat, deps, dev-deps, actives, deps-cache: deps-cache)
 end function;
 
 // Resolve a set of dependencies to a set of specific releases, using `cat` as the world
@@ -131,9 +132,10 @@ end function;
 // of a package. For that case, make two packages.
 define function resolve-deps
     (cat :: <catalog>, deps :: <dep-vector>, dev-deps :: <dep-vector>,
-     actives :: false-or(<istring-table>), #key cache)
+     actives :: false-or(<istring-table>), #key deps-cache, path-cache)
  => (releases :: <seq>)
-  let cache = cache | make(<table>);
+  let deps-cache = deps-cache | make(<table>); // release => resolved-deps
+  let path-cache = path-cache | make(<table>); // release => list of deps or releases
   local
     // Use `deft --debug --verbose update` to see this trace output.
     method %trace (depth, return-value, fmt, #rest format-args)
@@ -146,7 +148,7 @@ define function resolve-deps
     // has no deps or if a cached result exists.
     method resolve-release (rel, seen, depth) => (releases :: <list>)
       %trace(depth, #f, "resolve-release(rel: %=, seen: %=)", rel, seen);
-      let memo = element(cache, rel, default: #f); // use memoized result
+      let memo = element(deps-cache, rel, default: #f); // use memoized result
       if (memo)
         %trace(depth, memo, "<= memoized result %s", memo)
       else
@@ -158,7 +160,7 @@ define function resolve-deps
         let resolved = %resolve-deps(as(<list>, rel.release-dependencies),
                                      pair(pname, seen),
                                      depth + 1);
-        cache[rel] := resolved;
+        deps-cache[rel] := resolved;
         %trace(depth, resolved, "caching %s => %s", rel, resolved);
       end
     end method,
@@ -169,8 +171,9 @@ define function resolve-deps
     // catalog.
     method %resolve-deps (deps, seen, depth) => (releases :: <list>)
       %trace(depth, #f, "%%resolve-deps(deps: %s, seen: %=)", as(<list>, deps), seen);
-      let maxima = make(<istring-table>);
+      let maxima = make(<istring-table>); // package-name => release with max version
       for (dep in deps)
+        let seen = pair(dep, seen);
         let pname = dep.package-name;
         let rel = (actives & element(actives, pname, default: #f))
                   | begin
@@ -182,9 +185,14 @@ define function resolve-deps
                     end;
         for (release in pair(rel, resolve-release(rel, seen, depth + 1)))
           let pkg-name = release.package-name;
+          let seen = pair(release, seen);
           if (~(actives & element(actives, pkg-name, default: #f)))
             let current-max = element(maxima, pkg-name, default: #f);
-            maxima[pkg-name] := max-release(current-max, release, seen: pair(pkg-name, seen));
+            let current-path = element(path-cache, current-max, default: #());
+            let (new-max-release, new-path)
+              = max-release(current-max, current-path, release, seen);
+            maxima[pkg-name] := new-max-release;
+            path-cache[new-max-release] := new-path;
           end;
         end;
       end;
@@ -248,47 +256,59 @@ end function;
 // Find the newest of two releases. They could have semantic versions or branch versions,
 // which aren't really comparable. We prefer the branch version arbitrarily. Differing
 // branch versions or differing major version number for semantic versions causes a
-// `<dep-conflict>` error. `seen` is for better error messages only, and should be a
-// sequence of package names seen so far during dependency resolution.
+// `<dep-conflict>` error. `seen1` and `seen2` are for better error messages and should
+// be sequences of package names seen so far during dependency resolution.
+define generic max-release
+    (rel1 :: false-or(<release>), seen1 :: <seq>, rel2 :: <release>, seen2 :: <seq>)
+ => (r :: <release>, seen :: <seq>);
+
 define method max-release
-    (current == #f, release :: <release>, #key seen = #[]) => (r :: <release>)
-  release
+    (rel1 == #f, seen1 :: <seq>, rel2 :: <release>, seen2 :: <seq>)
+ => (r :: <release>, seen :: <seq>)
+  values(rel2, seen2)
 end method;
 
 define method max-release
-    (current :: <release>, release :: <release>, #key seen = #[]) => (r :: <release>)
-  let relver = release.release-version;
-  let curver = current.release-version;
-  if (instance?(relver, <branch-version>))
-    if (instance?(curver, <branch-version>))
-      if (relver ~= curver)
+    (rel1 :: <release>, seen1 :: <seq>, rel2 :: <release>, seen2 :: <seq>)
+ => (r :: <release>, seen :: <seq>)
+  local
+    method path-to-string (path)
+      join(reverse(path), " => ", key: curry(format-to-string, "%s"))
+    end;
+  let ver1 = rel1.release-version;
+  let ver2 = rel2.release-version;
+  if (instance?(ver2, <branch-version>))
+    if (instance?(ver1, <branch-version>))
+      if (ver2 ~= ver1)
         dep-error(make(<dep-conflict>,
                        format-string: "dependencies on two different branches of"
-                         " the same package: %= and %= (path: %s)",
-                       format-arguments: list(release-to-string(current),
-                                              release-to-string(release),
-                                              join(reverse(seen), " => "))));
+                         " the same package: %= (%s) and %= (%s)",
+                       format-arguments: list(release-to-string(rel1), path-to-string(seen1),
+                                              release-to-string(rel2), path-to-string(seen2))));
       end;
-      current
+      values(rel1, seen1)
     else
-      release                // prefer branch version
+      values(rel2, seen2)       // prefer branch version
     end
   else
-    if (instance?(curver, <branch-version>))
-      current                 // prefer branch version
+    if (instance?(ver1, <branch-version>))
+      values(rel1, seen1)       // prefer branch version
     else
       // Both releases are SemVer.
-      let release-major = release.release-version.version-major;
-      let current-major = current.release-version.version-major;
-      if (release-major ~= current-major)
+      let rel1-major = rel1.release-version.version-major;
+      let rel2-major = rel2.release-version.version-major;
+      if (rel1-major ~= rel2-major)
         dep-error(make(<dep-conflict>,
                        format-string: "dependencies on conflicting major versions"
-                         " of the same package: %= and %= (path: %s)",
-                       format-arguments: list(release-to-string(current),
-                                              release-to-string(release),
-                                              join(reverse(seen), " => "))));
+                         " of the same package: %s (%s) and %s (%s)",
+                       format-arguments: list(release-to-string(rel1), path-to-string(seen1),
+                                              release-to-string(rel2), path-to-string(seen2))));
       end;
-      max(current, release)
+      if (rel1 > rel2)
+        values(rel1, seen1)
+      else
+        values(rel2, seen2)
+      end
     end
   end
 end method;

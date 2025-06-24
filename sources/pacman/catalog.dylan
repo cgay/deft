@@ -203,8 +203,8 @@ end method;
 // files.
 define function validate-catalog
     (cat :: <catalog>, #key cached? :: <bool>) => ()
-  // A reusable memoization cache (release => result).
-  let cache = make(<table>);
+  // A reusable memoization cache (release => resolved-deps).
+  let deps-cache = make(<table>);
   let packages = if (cached?)
                    table-values(cat.catalog-package-cache)
                  else
@@ -216,10 +216,10 @@ define function validate-catalog
   for (package in packages)
     for (release in package.package-releases)
       // We pass `dev?: #f` here because it is valid for a package to have a dependency
-      // on itself if it is an active package _during development_. Since that catalog
+      // on itself if it is an active package _during development_. Since the catalog
       // can't know what the active packages are we can't validate the dev dependencies
       // and expect no errors. https://github.com/dylan-lang/pacman-catalog/issues/40
-      resolve-release-deps(cat, release, dev?: #f, cache: cache);
+      resolve-release-deps(cat, release, dev?: #f, deps-cache: deps-cache);
     end;
   end;
 end function;
