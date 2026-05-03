@@ -6,6 +6,8 @@ DYLAN		?= $${HOME}/dylan
 
 git_version := $(shell git describe --tags --always --match 'v*')
 
+workspace := $(shell deft status --directory | cut -d " " -f2)
+
 # Hack to add the version to the binary with Git tag info. During development I (cgay)
 # just build with "deft build" so the unnecessary rebuilds that this would cause aren't
 # an issue.
@@ -24,8 +26,8 @@ install: build
 	mkdir -p $(DYLAN)/bin
 	mkdir -p $(DYLAN)/install/deft/bin
 	mkdir -p $(DYLAN)/install/deft/lib
-	cp _build/bin/deft-app $(DYLAN)/install/deft/bin/deft
-	cp -r _build/lib/lib* $(DYLAN)/install/deft/lib/
+	cp $(workspace)_build/bin/deft-app $(DYLAN)/install/deft/bin/deft
+	cp -r $(workspace)_build/lib/lib* $(DYLAN)/install/deft/lib/
 	# For unified exe these could be hard links but for now they must be symlinks so
 	# that the relative paths to ../lib are correct. With --unify I ran into the
 	# "libunwind.so not found" bug.
@@ -41,10 +43,9 @@ test:
 dist: distclean install
 
 clean:
-	rm -rf _packages
-	rm -rf registry
-	rm -rf _build
-	rm -rf _test
+	rm -rf $(workspace)_packages
+	rm -rf $(workspace)registry
+	rm -rf $(workspace)_build
 	find . -name '*~' -exec rm -f {} \;
 
 distclean: clean
