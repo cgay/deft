@@ -4,7 +4,7 @@ Synopsis: build subcommand
 
 define class <build-subcommand> (<new-subcommand>)
   keyword name = "build";
-  keyword help = "Build the configured default libraries.";
+  keyword help = "Build workspace libraries.";
 end class;
 
 // deft build [--no-link --clean --unify] [--all | lib1 lib2 ...]
