@@ -88,7 +88,7 @@ define function ensure-current-link
     target := copy-seq(target, end: target.size - 1);
   end;
   let existing-target = exists? & fs/link-target(link-source);
-  if (exists? & (target ~= as(<string>, existing-target)))
+  if (existing-target & (target ~= as(<string>, existing-target)))
     debug("Deleting %s", link-source);
     fs/delete-file(link-source);
     exists? := #f;
