@@ -90,13 +90,15 @@ may want to build the latest version. Here's how....
 
 #.  Read the `Requirements`_ section, above.
 
-#.  Clone and build the "deft" project::
+#.  Clone and build the "deft" project:
 
-        $ git clone --recursive https://github.com/dylan-lang/deft
-        $ cd deft
-        $ make
-        $ make test      # optional
-        $ make install
+    .. code:: shell-session
+
+       $ git clone --recursive https://github.com/dylan-lang/deft
+       $ cd deft
+       $ make
+       $ make test      # optional
+       $ make install
 
 #.  Make sure that ``$DYLAN/bin`` is on your ``$PATH``. If you prefer not to
     set ``$DYLAN``, make sure that ``$HOME/dylan/bin`` is on your ``$PATH``, as
@@ -116,27 +118,31 @@ This section shows how to
 * add a new dependency to your package file.
 
 First, create a place to put all your Dylan workspaces (usually one per
-project), and change to that directory::
+project), and change to that directory:
 
-    $ mkdir -p ${HOME}/dylan/workspaces
-    $ cd ${HOME}/dylan/workspaces
+.. code:: shell-session
+
+   $ mkdir -p ${HOME}/dylan/workspaces
+   $ cd ${HOME}/dylan/workspaces
 
 .. note:: The above is a typical setup, but you can put your workspaces
           anywhere, and they don't need to be together in a "workspaces"
           directory.
 
-Now generate a new application library called "hello-world"::
+Now generate a new application library called "hello-world":
 
-    $ deft new application hello-world
-    Created library hello-world.
-    Created library hello-world-test-suite.
-    Created library hello-world-app.
-    Downloaded strings@1.1.0 to /home/you/dylan/workspaces/hello-world/_packages/strings/1.1.0/src/
-    Downloaded command-line-parser@3.1.1 to /home/you/dylan/workspaces/hello-world/_packages/command-line-parser/3.1.1/src/
-    Downloaded json@1.0.0 to /home/you/dylan/workspaces/hello-world/_packages/json/1.0.0/src/
-    Downloaded testworks@2.3.1 to /home/you/dylan/workspaces/hello-world/_packages/testworks/2.3.1/src/
-    Workspace directory is /home/you/dylan/workspaces/hello-world/.
-    Updated 18 files in /home/you/dylan/workspaces/hello-world/registry/.
+.. code:: shell-session
+
+   $ deft new application hello-world
+   Created library hello-world.
+   Created library hello-world-test-suite.
+   Created library hello-world-app.
+   Downloaded strings@1.1.0 to /home/you/dylan/workspaces/hello-world/_packages/strings/1.1.0/src/
+   Downloaded command-line-parser@3.1.1 to /home/you/dylan/workspaces/hello-world/_packages/command-line-parser/3.1.1/src/
+   Downloaded json@1.0.0 to /home/you/dylan/workspaces/hello-world/_packages/json/1.0.0/src/
+   Downloaded testworks@2.3.1 to /home/you/dylan/workspaces/hello-world/_packages/testworks/2.3.1/src/
+   Workspace directory is /home/you/dylan/workspaces/hello-world/.
+   Updated 18 files in /home/you/dylan/workspaces/hello-world/registry/.
 
 What did this do?
 
@@ -154,14 +160,16 @@ which you could eventually publish for others to use.
 Also look at one or two registry files and you'll see that they simply contain
 a pointer to the build file (a ".lid" file) for a library.
 
-Now let's build! ::
+Now let's build!
 
-    $ cd hello-world
-    $ deft build --all
-    ...compiler output...
+.. code:: shell-session
 
-    $ _build/bin/hello-world
-    Hello world!
+   $ cd hello-world
+   $ deft build --all
+   ...compiler output...
+
+   $ _build/bin/hello-world
+   Hello world!
 
 .. note:: On the initial build there are compiler warnings for the "dylan"
           library.  These are due to a known (harmless) bug and can be
@@ -169,34 +177,42 @@ Now let's build! ::
           faster since they'll use cached build products.
 
 Since we used the ``--all`` flag above, ``hello-world``, ``hello-world-app``,
-and ``hello-world-test-suite`` were built. Run the test suite::
+and ``hello-world-test-suite`` were built. Run the test suite:
 
-    $ _build/bin/hello-world-test-suite
-    Running suite hello-world-test-suite:
-    Running test test-greeting: PASSED in 0.000065s and 7KiB
-    Completed suite hello-world-test-suite: PASSED in 0.000065s
+.. code:: shell-session
 
-    Ran 1 check: PASSED
-    Ran 1 test: PASSED
-    PASSED in 0.000065 seconds
+   $ _build/bin/hello-world-test-suite
+   Running suite hello-world-test-suite:
+   Running test test-greeting: PASSED in 0.000065s and 7KiB
+   Completed suite hello-world-test-suite: PASSED in 0.000065s
+
+   Ran 1 check: PASSED
+   Ran 1 test: PASSED
+   PASSED in 0.000065 seconds
 
 Now let's add a new dependency to our library. Let's say we want to ``use
 base64`` in our :file:`library.dylan` file. The compiler finds libraries via
 the registry, but there is no "base64" registry file so the compiler won't find
 it. To fix this, edit :file:`hello-world/dylan-package.json` to add the
-dependency.  Change this::
+dependency.  Change this:
+
+.. code:: json
 
     "dependencies": [  ],
 
-to this::
+to this:
+
+.. code:: json
 
     "dependencies": [ "base64" ],
 
-and then run `deft update`_ again::
+and then run `deft update`_ again:
 
-    $ deft update
-    Downloaded base64@0.3.0 to /home/you/hello-world/_packages/base64/0.3.0/src/
-    Updated 2 of 20 registry files in /home/you/hello-world/registry/.
+.. code:: shell-session
+
+   $ deft update
+   Downloaded base64@0.3.0 to /home/you/hello-world/_packages/base64/0.3.0/src/
+   Updated 2 of 20 registry files in /home/you/hello-world/registry/.
 
 
 Note that we didn't specify a version for "base64", so the latest version is downloaded.
@@ -247,17 +263,19 @@ contained in the package file.
 In the less common case of working on multiple, interrelated Dylan packages at
 the same time, the :file:`workspace.json` file is necessary in order to put the
 workspace root above the level of the package directories. For example, your
-multi-package workspace might look like this::
+multi-package workspace might look like this:
 
-    my-workspace/_build               // created by dylan-compiler
-    my-workspace/package-1/*.dylan
-    my-workspace/package-1/*.lid
-    my-workspace/package-1/dylan-package.json
-    my-workspace/package-2/*.dylan
-    my-workspace/package-2/*.lid
-    my-workspace/package-2/dylan-package.json
-    my-workspace/registry             // created by deft
-    my-workspace/workspace.json       // created by you
+.. code:: shell-session
+
+   my-workspace/_build               // created by dylan-compiler
+   my-workspace/package-1/*.dylan
+   my-workspace/package-1/*.lid
+   my-workspace/package-1/dylan-package.json
+   my-workspace/package-2/*.dylan
+   my-workspace/package-2/*.lid
+   my-workspace/package-2/dylan-package.json
+   my-workspace/registry             // created by deft
+   my-workspace/workspace.json       // created by you
 
 Most :program:`deft` subcommands need to be run inside a workspace so that
 they can
@@ -510,7 +528,9 @@ not.
 An exclamation point is displayed next to packages for which the latest
 installed version is lower than the latest published version.
 
-Example::
+Example:
+
+.. code:: shell-session
 
    $ deft list
         Inst.   Latest  Package               Description
@@ -537,12 +557,14 @@ This command is the same as `deft new library`_ except that in addition to the
 ``main`` function.
 
 Here's an example of creating an executable named "killer-app" which depends on
-http version 1.0 and the latest version of logging. ::
+http version 1.0 and the latest version of logging.
 
-  $ deft new application killer http@1.0 logging
-  $ deft build --all
-  $ _build/bin/killer-test-suite
-  $ _build/bin/killer-app
+.. code:: shell-session
+
+   $ deft new application killer http@1.0 logging
+   $ deft build --all
+   $ _build/bin/killer-test-suite
+   $ _build/bin/killer-app
 
 .. note:: The executable is named "killer-app" because it can't have the same name as the
           shared library, "killer". The compiler would complain that "killer" depends on
@@ -612,11 +634,13 @@ dependencies and update the registry files.
   Generate a ``.gitignore`` file. The default is false.
 
 Here's an example of creating a library named "http" which depends on "strings"
-version 1.0 and the latest version of "logging". ::
+version 1.0 and the latest version of "logging".
 
-  $ deft new library http strings@1.0 logging
-  $ deft build --all
-  $ _build/bin/killer-app-test-suite
+.. code:: shell-session
+
+   $ deft new library http strings@1.0 logging
+   $ deft build --all
+   $ _build/bin/killer-app-test-suite
 
 Edit the generated :file:`dylan-package.json` file to set the repository URL,
 description, and other attributes for your package.
@@ -648,13 +672,15 @@ Synopsis: ``deft new workspace [options] <name>``
 
 `deft new workspace`_ creates a new workspace directory and initializes it
 with a :file:`workspace.json` file. The workspace name is the only required
-argument. Example::
+argument. Example:
 
-  $ deft new workspace my-app
-  $ cd my-app
-  $ ls -l
-  total 8
-  -rw-r--r-- 1 you you   28 Dec 29 18:03 workspace.json
+.. code:: shell-session
+
+   $ deft new workspace my-app
+   $ cd my-app
+   $ ls -l
+   total 8
+   -rw-r--r-- 1 you you   28 Dec 29 18:03 workspace.json
 
 Clone repositories in the top-level workspace directory to create active
 packages (or create them with `deft new library`_ and `deft new
@@ -702,12 +728,14 @@ new version of your package (tests pass, doc updated, etc.) follow these steps:
     is ``"0.5.0"`` the GitHub release should be tagged ``v0.5.0``.
 
 #.  Clone https://github.com/dylan-lang/pacman-catalog somewhere and create a
-    new branch. ::
+    new branch.
 
-      $ cd /tmp
-      $ git clone https://github.com/dylan-lang/pacman-catalog
-      $ cd pacman-catalog
-      $ git switch -t -c my-package
+    .. code:: shell-session
+
+       $ cd /tmp
+       $ git clone https://github.com/dylan-lang/pacman-catalog
+       $ cd pacman-catalog
+       $ git switch -t -c my-package
 
     In the next step the `deft publish`_ command will make changes in this
     directory for you.
@@ -747,14 +775,14 @@ Synopsis: ``deft status``
 
 **Example:**
 
-::
+.. code:: shell-session
 
-    $ deft status
-    Workspace: /home/cgay/dylan/workspaces/dt/
-    Active packages:
-      http                     : ## master...origin/master (dirty)
-      deft                     : ## dev...master [ahead 2] (dirty)
-      pacman-catalog           : ## publish...master [ahead 1] (dirty)
+   $ deft status
+   Workspace: /home/cgay/dylan/workspaces/dt/
+   Active packages:
+     http                     : ## master...origin/master (dirty)
+     deft                     : ## dev...master [ahead 2] (dirty)
+     pacman-catalog           : ## publish...master [ahead 1] (dirty)
 
 
 .. index::
@@ -846,7 +874,9 @@ performs two actions:
 **Example:**
 
 Create a workspace named ``dt``, with one active package, "deft", update
-it, and build the test suite::
+it, and build the test suite:
+
+.. code:: shell-session
 
    $ deft new workspace dt
    $ cd dt
