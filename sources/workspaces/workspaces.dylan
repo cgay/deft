@@ -22,8 +22,10 @@ end function;
 
 define constant $workspace-file-name = "workspace.json";
 define constant $dylan-package-file-name = "dylan-package.json";
-// TODO: remove support for deprecated pkg.json file in the 1.0 version or once
-// all catalog packages are converted, whichever comes first.
+// TODO: remove support for deprecated pkg.json file in the 1.0 version or once all
+// catalog packages are converted, whichever comes first.  (Actually, it can only be
+// removed if all package versions for which the Git repo DOESN'T contain
+// dylan-package.json have been purged. That will take some work.)
 define constant $pkg-file-name = "pkg.json";
 define constant $default-library-key = "default-library";
 
@@ -33,6 +35,12 @@ define class <workspace> (<object>)
     required-init-keyword: directory:;
   constant slot workspace-active-packages :: <seq> = #[], // <package>s
     init-keyword: active-packages:;
+  // "Multi-package workspace" is a bit of a misnomer.  It really indicates, if true,
+  // that the package or packages in the workspace are in a subdirectory of
+  // ws.workspace-directory.  The common case is that a package == a Git repository and
+  // therefore the top-level directory contains dylan-package.json and IS a package, but
+  // it's also possible to have the active package(s) be in direct subdirectories of
+  // ws.workspace-directory. See active-package-directory.
   constant slot multi-package-workspace? :: <bool> = #f,
     init-keyword: multi-package?:;
 
@@ -116,6 +124,7 @@ define function load-workspace
     | workspace-error("Can't find %s or %s. Not inside a workspace?",
                       $workspace-file-name, $dylan-package-file-name);
   let ws-dir = locator-directory(ws-file | dp-file);
+  verbose("Workspace directory is %s", ws-dir);
   let active-packages = find-active-packages(ws-dir);
   let ws = make(<workspace>,
                 directory: ws-dir,
@@ -147,8 +156,7 @@ define function find-default-library
   end block
 end function;
 
-// Scan the workspace to find all active packages, from which the lids-by-* tables are
-// populated and deps can be determined.
+// Scan the workspace to find all libraries that might need a registry file.
 define function scan-workspace
     (ws :: <workspace>) => ()
   // First do active packages to populate %lids-by-release.
@@ -182,16 +190,16 @@ define function scan-workspace-file
         end;
       end;
     #"directory" =>
-      // TODO: Git submodules could indicate a project in transition from Git
-      // submodules to Deft, or they could indicate use of a repository that isn't
-      // available in the package catalog. Ignore them and assume all packages are
-      // available in the catalog for now. Ultimately we should have an escape hatch
-      // like the ability to use a local package catalog IN ADDITION to the main
-      // catalog. Or just make this configurable?
-      let subdir = subdirectory-locator(dir, name);
-      let subdir/git = subdirectory-locator(subdir, ".git");
-      if (name ~= ".git" & ~fs/file-exists?(subdir/git))
-        fs/do-directory(curry(scan-workspace-file, ws, active-package), subdir);
+      select (as-lowercase(name) by \=)
+        ".git", "_packages", "_build", ".hg" =>
+          // Do not scan these directories.  Note that the only reason we need to skip
+          // _packages and _build is in case someone has moved one workspace into another
+          // to make a multi-package workspace and they forgot to delete those generated
+          // directories.  The scan of dependency packages starts below _packages anyway.
+          #f;
+        otherwise =>
+          fs/do-directory(curry(scan-workspace-file, ws, active-package),
+                          subdirectory-locator(dir, name));
       end;
     #"link" =>
       #f;
@@ -293,7 +301,9 @@ define function find-active-packages
               warn("Please rename %s to %s; support for %= will be"
                      " removed soon.", file, $dylan-package-file-name, $pkg-file-name);
             end;
-            vector(pm/load-dylan-package-file(file))
+            let pkg = pm/load-dylan-package-file(file);
+            verbose("Found package %s in %s", pkg, relative-locator(file, directory));
+            vector(pkg)
           end
         end method;
   check-file(file-locator(directory, $dylan-package-file-name), #f)
