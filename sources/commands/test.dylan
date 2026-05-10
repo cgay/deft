@@ -62,7 +62,7 @@ define method execute-subcommand
     let ws = ws/load-workspace();
     let lid-map = ws/find-active-package-test-libraries(ws, all?);
     if (lid-map.empty?)
-      warn("No libraries found in workspace? No tests to run.");
+      warn("No test libraries found in workspace; nothing to test.");
       exit-status := 1;
       return();
     end;
