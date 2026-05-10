@@ -125,9 +125,8 @@ project), and change to that directory:
    $ mkdir -p ${HOME}/dylan/workspaces
    $ cd ${HOME}/dylan/workspaces
 
-.. note:: The above is a typical setup, but you can put your workspaces
-          anywhere, and they don't need to be together in a "workspaces"
-          directory.
+.. note:: The above is the suggested setup, but you can put your workspaces anywhere and
+          they aren't required to be together in a "workspaces" directory.
 
 Now generate a new application library called "hello-world":
 
@@ -168,13 +167,20 @@ Now let's build!
    $ deft build --all
    ...compiler output...
 
+Now run it:
+
+.. code:: shell-session
+
    $ _build/bin/hello-world
    Hello world!
 
-.. note:: On the initial build there are compiler warnings for the "dylan"
-          library.  These are due to a known (harmless) bug and can be
-          ignored. Subsequent builds will not show them, and will go much
-          faster since they'll use cached build products.
+.. note:: The first time you build a project all dependent libraries down to the
+          ``dylan`` library are rebuilt so it takes a minute.  Subsequent builds are much
+          faster.
+
+          Also there is one compiler warning for the "dylan" library.  This is due to a
+          known (harmless) bug and can be ignored. Subsequent builds will not show the
+          error unless you do a clean build.
 
 Since we used the ``--all`` flag above, ``hello-world``, ``hello-world-app``,
 and ``hello-world-test-suite`` were built. Run the test suite:
