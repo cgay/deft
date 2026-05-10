@@ -25,8 +25,9 @@ end class;
 
 define method print-object
     (lid :: <lid>, stream :: <stream>) => ()
-  // TODO: use printing-object:print:io
-  format(stream, "#<lid %= %=>", lid-value(lid, $library-key), address-of(lid));
+  printing-object (lid, stream)
+    print(lid-value(lid, $library-key), stream, escape?: #f);
+  end;
 end method;
 
 define function lid-values
