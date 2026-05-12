@@ -137,20 +137,22 @@ define function load-workspace
   ws
 end function;
 
+// Choose a default library (to build). It must be part of an active package in the
+// workspace and test libraries are preferred.
 define function find-default-library
     (ws :: <workspace>) => (name :: false-or(<string>))
   block (return)
     let fallback = #f;
-    for (lids keyed-by package in ws.lids-by-release)
-      for (lid in lids)
-        let name = lid.library-name;
-        fallback := fallback | name;
-        if (ends-with?(name, "-test-suite-app")
-              | ends-with?(name, "-test-suite")
-              | ends-with?(name, "-tests"))
-          return(name);
-        end;
-      end for;
+    for (lids keyed-by release in ws.lids-by-release)
+      if (active-package?(ws, pm/package-name(release)))
+        for (lid in lids)
+          let name = lid.library-name;
+          fallback := fallback | name;
+          if (test-library?(name))
+            return(name);
+          end;
+        end for;
+      end if;
     end for;
     fallback
   end block
@@ -389,26 +391,33 @@ define function find-active-package-deps
   values(releases-to-install, actives)
 end function;
 
-// Find the names of all test libraries defined in the active packages within a
-// workspace. Returns a table mapping active package names to #(lib-name, exe-name,
-// target-type).
-define function find-active-package-test-libraries
-    (ws :: <workspace>, include-deps? :: <bool>) => (t :: <table>)
+// If `include-deps?` is false only consider active package releases.
+// `match` is a sequence of strings passed on the command line.
+define function find-test-libraries
+    (ws :: <workspace>, #key include-deps? :: <bool>, match :: <seq> = #())
+ => (lids-by-release :: <table>)
   let t = make(<table>);
   for (lids keyed-by release in ws.lids-by-release)
-    let keep = choose(method (lid)
-                        is-test-library?(lid.library-name | "")
-                          & (include-deps? | member?(release, ws.workspace-active-packages))
-                      end,
-                      lids);
-    if (~empty?(keep))
-      t[release] := keep;
-    end;
+    if (include-deps?
+          | member?(release, ws.workspace-active-packages))
+      let keep
+        = choose(method (lid)
+                   let name = lid.library-name | "";
+                   (match.empty? & test-library?(name))
+                     // Match against everything even if it doesn't look like a test
+                     // library. Trust the user...maybe they spell "test" as "probar".
+                     | member?(name, match, test: \=)
+                 end,
+                 lids);
+      if (~empty?(keep))
+        t[release] := keep;
+      end if;
+    end if;
   end for;
   t
 end function;
 
-define function is-test-library? (name :: <string>) => (_ :: <bool>)
+define function test-library? (name :: <string>) => (_ :: <bool>)
   starts-with?(name, "test-")
     | ends-with?(name, "-test")
     | ends-with?(name, "-test-app")

@@ -46,7 +46,11 @@ define method execute-subcommand
   let exit-status = 0;
   let build? = get-option-value(subcmd, "build");
   let libraries = get-option-value(subcmd, "libraries") | #();
-  let all? = get-option-value(subcmd, "all") | ~empty?(libraries);
+  let matching = iff(empty?(libraries),
+                     "",
+                     format-to-string(" named %s",
+                                      join(libraries, ", ", conjunction: " or ")));
+  let all? = get-option-value(subcmd, "all");
   local
     method is-exe-library? (lid)
       #"executable" == as(<symbol>, ws/lid-value(lid, #"target-type") | "")
@@ -60,9 +64,9 @@ define method execute-subcommand
     end;
   block (return)
     let ws = ws/load-workspace();
-    let lid-map = ws/find-active-package-test-libraries(ws, all?);
+    let lid-map = ws/find-test-libraries(ws, include-deps?: all?, match: libraries);
     if (lid-map.empty?)
-      warn("No test libraries found in workspace; nothing to test.");
+      warn("No test libraries%s found in workspace; nothing to test.", matching);
       exit-status := 1;
       return();
     end;
@@ -77,7 +81,7 @@ define method execute-subcommand
         // Assume the exe tests include the dlls.
         let _dlls = choose(complement(is-exe-library?), lids);
         if (_dlls.empty?)
-          warn("No tests found for package %s.", release.pm/package-name);
+          warn("No tests%s found for package %s.", matching, release.pm/package-name);
         end;
         dlls := concat(dlls, _dlls);
       else

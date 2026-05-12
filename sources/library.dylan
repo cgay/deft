@@ -154,7 +154,7 @@ define module workspaces
     build-directory,
     current-dylan-package,
     ensure-deps-installed,
-    find-active-package-test-libraries,
+    find-test-libraries,
     find-dylan-package-file,
     find-workspace-directory,
     find-workspace-file,
