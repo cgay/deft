@@ -72,12 +72,11 @@ define function release-to-string
   end
 end function;
 
+// TODO: remove methods on = and < and use explicit comparisons instead.  (These are used
+// to sort releases within the catalog and in dependency resolution.)
+
 // A package with the same name and version is guaranteed to have all
 // other attributes the same.
-//
-// TODO: Document why this method was necessary because I sure don't remember.
-//       More and more I think using this is a mistake since it's impossible to
-//       search for callers.
 define method \=
     (r1 :: <release>, r2 :: <release>) => (_ :: <bool>)
   string-equal-ic?(r1.package-name, r2.package-name)
@@ -85,7 +84,6 @@ define method \=
 end method;
 
 // This method makes it easy to sort a list of releases newest to oldest.
-// See resolve-deps for usage via `max`.
 define method \<
     (r1 :: <release>, r2 :: <release>) => (_ :: <bool>)
   string-less-ic?(r1.package-name, r2.package-name)
