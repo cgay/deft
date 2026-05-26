@@ -5,7 +5,7 @@ Synopsis: Scan for LID files and generate a registry
 // Return a registry file locator for the library named by `lid`.
 define function registry-file-locator
     (ws :: <workspace>, lid :: <lid>) => (_ :: <file-locator>)
-  let platform = as(<string>, os/$platform-name);
+  let platform = as-lowercase(as(<string>, os/$platform-name));
   let directory = subdirectory-locator(ws.workspace-directory, "registry", platform);
   // The registry file must be written in lowercase so that on unix systems the
   // compiler can find it.
