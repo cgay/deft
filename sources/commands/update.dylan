@@ -30,9 +30,9 @@ define function update-workspace
                         subdirectory-locator(ws/workspace-directory(ws),
                                              pm/$package-directory-name)))
     verbose("Package directory: %s", pm/package-manager-directory());
-    let (releases, actives) = ws/ensure-deps-installed(ws);
+    let releases = ws/ensure-deps-installed(ws);
     let (total :: <int>, written :: <int>, no-platform :: <seq>)
-      = ws/update-registry(ws, releases, actives);
+      = ws/update-registry(ws, releases);
     if (~empty?(no-platform) & *verbose?*)
       warn("These libraries had no LID file for platform %s:\n  %s",
            os/$platform-name, join(sort!(no-platform), ", "));

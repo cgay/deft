@@ -168,7 +168,7 @@ define function scan-workspace
   end;
   ws.active-packages-scanned? := #t; // Prevent infinite recursion in empty workspaces.
   // Install dependencies and further update the %lids-by-* tables with them.
-  let (releases, actives) = ensure-deps-installed(ws);
+  let releases = ensure-deps-installed(ws);
   for (release in releases)
     let directory = pm/source-directory(release);
     fs/do-directory(curry(scan-workspace-file, ws, release), directory);
@@ -354,21 +354,18 @@ end function;
 
 // Resolve active package dependencies and install them.
 define function ensure-deps-installed
-    (ws :: <workspace>) => (releases :: <seq>, actives :: <istring-table>)
-  let (releases, actives) = find-active-package-deps(ws, pm/catalog(), dev?: #t);
+    (ws :: <workspace>) => (releases :: <seq>)
+  let releases = find-active-package-deps(ws, pm/catalog());
   for (release in releases)
-    if (~element(actives, release.pm/package-name, default: #f))
-      pm/install(release, deps?: #f, force?: #f, actives: actives);
-    end;
+    pm/install(release, force?: #f);
   end;
-  values(releases, actives)
+  releases
 end function;
 
-// Find the transitive dependencies of the active packages in workspace
-// `ws`. If `dev?` is true then include dev dependencies in the result.
+// Find the transitive deps (and dev deps) of the active packages in workspace `ws`.
 define function find-active-package-deps
-    (ws :: <workspace>, cat :: pm/<catalog>, #key dev?)
- => (releases :: <seq>, actives :: <istring-table>)
+    (ws :: <workspace>, cat :: pm/<catalog>)
+ => (releases :: <seq>)
   let actives = make(<istring-table>);
   let deps = make(<vector*>);
   // Dev deps could go into deps, above, but they're kept separate so that
@@ -379,16 +376,13 @@ define function find-active-package-deps
     for (dep in pm/release-dependencies(release))
       add-new!(deps, dep, test: \=)
     end;
-    if (dev?)
-      for (dep in pm/release-dev-dependencies(release))
-        add-new!(dev-deps, dep, test: \=);
-      end;
+    for (dep in pm/release-dev-dependencies(release))
+      add-new!(dev-deps, dep, test: \=);
     end;
   end;
   let deps = as(pm/<dep-vector>, deps);
   let dev-deps = as(pm/<dep-vector>, dev-deps);
-  let releases-to-install = pm/resolve-deps(cat, deps, dev-deps, actives);
-  values(releases-to-install, actives)
+  pm/resolve-deps(cat, deps, dev-deps, actives)
 end function;
 
 // If `include-deps?` is false only consider active package releases.

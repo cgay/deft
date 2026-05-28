@@ -95,13 +95,8 @@ define function catalog
                                $source-directory-name,
                                $catalog-format)
         end;
-    // We pass deps?: #f here to prevent infinite recursion when `catalog` is
-    // called again. pacman-catalog is a data-only package and will never have
-    // any deps.
     if (~override)
-      install($pacman-catalog-release,
-              force?: too-old?(directory),
-              deps?: #f);
+      install($pacman-catalog-release, force?: too-old?(directory));
     end;
     *catalog* := make(<catalog>, directory: directory)
   end

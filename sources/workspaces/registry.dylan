@@ -46,7 +46,7 @@ end function;
 // for them (unless they're included in another LID file via the LID: keyword,
 // in which case it is assumed they're for inclusion only).
 define function update-registry
-    (ws :: <workspace>, releases :: <seq>, actives :: <istring-table>)
+    (ws :: <workspace>, releases :: <seq>)
  => (total :: <int>, written :: <int>, no-platform-libs :: <seq>)
   let total = 0;
   let written = 0;

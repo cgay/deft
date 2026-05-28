@@ -133,33 +133,25 @@ end function;
 //
 // Parameters:
 //   force? - if true, the existing package is removed, if present, and
-//     the package is re-installed. This applies transitively to dependencies.
-//   deps? - if true, also install dependencies recursively.
-//   dev-deps? - TODO
-//   actives - #f or an <istring-table> mapping package names to <release>s.
-//     These packages are omitted from the dependency version compatibility
-//     checks because they're active in the current dev workspace.
+//     the package is re-installed.
 // Values:
-//   installed? - #t if an installation was performed or #f if the package was
+//   installed? - #t if installation was performed or #f if the package was
 //     already installed and `force?` was #f.
 define sealed generic install
-    (release :: <release>, #key force?, deps?, actives)
+    (release :: <release>, #key force?)
  => (installed? :: <bool>);
 
 define method install
-    (release :: <release>, #key force? :: <bool>, deps? :: <bool> = #t, actives)
+    (release :: <release>, #key force? :: <bool>)
  => (installed? :: <bool>)
-  if (deps?)
-    install-deps(release, force?: force?, actives: actives);
-  end;
   if (force? & installed?(release))
-    debug("Deleting package %s for forced install.", release);
+    verbose("Deleting package %s for forced install.", release);
     fs/delete-directory(release-directory(release), recursive?: #t);
   end;
   let dest-dir = source-directory(release);
   block ()
     if (installed?(release))
-      debug("Package %s is already installed.", release);
+      verbose("Package %s is already installed.", release);
       #f
     else
       download(release, dest-dir);
@@ -168,22 +160,9 @@ define method install
   cleanup
     // Update current link even if download not needed, in case user is
     // updating to a previously installed version. (Might not want to update
-    // the link for global installations, but it shouldn't hurt, and I might do
-    // away with global installations altogether so ignoring it for now.)
+    // the link for global installations, but it shouldn't hurt.)
     ensure-current-link(release, dest-dir);
   end block
-end method;
-
-// Install dependencies of `release`. If `force?` is true, remove and
-// re-install all dependencies.
-define method install-deps
-    (release :: <release>, #key force? :: <bool>, actives :: false-or(<istring-table>))
-  let cat = catalog();
-  for (rel in resolve-release-deps(cat, release, dev?: #t, actives: actives))
-    if (force? | ~installed?)
-      install(rel, force?: force?, deps?: #t);
-    end;
-  end;
 end method;
 
 // Return all versions of package `package-name` that are installed, sorted

@@ -84,7 +84,6 @@ define module pacman
     <package-error>,
     download,
     install,
-    install-deps,
     installed-versions,
     installed?,
     load-all-catalog-packages,
