@@ -117,7 +117,9 @@ define module pacman
     version-branch,
     version-major,
     version-minor,
-    version-patch;
+    version-patch,
+    version-pre-release,
+    version-build-metadata;
 end module;
 
 define module %pacman

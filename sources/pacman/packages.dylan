@@ -1,7 +1,6 @@
 Module: %pacman
 
 define constant $head-name = "HEAD";
-define constant $latest-name = "LATEST";
 
 define constant <dep-vector> = limited(<vector>, of: <dep>);
 

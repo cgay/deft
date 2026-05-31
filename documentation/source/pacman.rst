@@ -31,49 +31,38 @@ dependencies and other package metadata.
 Package Versions
 ----------------
 
-New versions of a package are released from time to time and each release has a
-`Semantic Version`_ associated with it. When specifying a package dependency we
-identify a particular release we want to depend on with the syntax
+New versions of a package are released from time to time and each release has a `Semantic
+Version`_ associated with it. Package dependencies are specified with the syntax
 ``"<package>@<version>"``.
 
-For example, ``"abc@1.2.3"`` identifies the release of package ``abc`` having
-`Semantic Version`_ ``1.2.3`` (major version 1, minor version 2, and patch
-version 3).
+For example, ``"abc@1.2.3"`` identifies the release of package ``abc`` having `Semantic
+Version`_ ``1.2.3`` (major version 1, minor version 2, and patch version 3).  In order to
+be used as a dependency the package must already have been published in the package
+catalog (see :ref:`deft publish`).
 
-.. note:: Pacman doesn't support pre-release and build identifiers yet. For
-   example, in "abc@1.2.3-alpha1+build1". Support will be added in the future.
+It is also possible to include a pre-release name and/or build metadata in a package
+dependency, such as in ``"abc@1.2.3-alpha+001"``, but this should be rare.  Packages
+aren't normally published in the catalog until they're actually ready for a real release,
+at which time the pre-release name and build metadata are normally dropped from the
+release tag.
 
-How the package name and version are used to locate the package depends on the
-"package transport". Git is currently the only transport, and for any given
-semantic version ``1.2.3`` there must be a corresponding Git tag ``v1.2.3`` in
-the package's Git repository. Ensure that you creat such a tag when publishing
-a numbered release of your package. (This can be done easily via the GitHub
-UI, or by using the Git command.)
+How the package name and version are used to locate the package depends on the "package
+transport".  Git is currently the only transport, and for any given semantic version
+``1.2.3`` to be used as a dependency there must be a corresponding Git tag ``v1.2.3`` in
+the package's Git repository. Ensure that you create such a tag when creating a release
+of your package on GitHub, Codeberg, GitLab, etc.
 
-It is also possible to use other Git refs when specifying a dependency:
+It is also possible to use ``abc@latest`` or (equivalently) just ``abc`` to get the
+latest version published in the catalog.
 
-=================   ==============================
-Spec                Meaning
-=================   ==============================
-``abc@<semver>``    Use the version specified by ``<semver>``. For example
-                    "abc@1.2".  See `Dependency Resolution`_ for details of
-                    how competing dependencies are resolved.
-``abc``             Same as ``abc@latest``.
-``abc@latest``      Use the latest numbered, non-pre-release version.
-``abc@<ref>``       Use the branch/tag/ref specified by ``<ref>`` instead of a
-                    semantic version.
-=================   ==============================
-
-When a package is published to the `pacman catalog`_, its dependencies must be
-specified with `Semantic Versions`_ so that user builds will be
-reproducible. ``abc@latest`` and ``abc@<ref>`` are prohibited in the catalog
-and are primarily intended for use during development.
+Currently, if you need to depend on a repository that isn't in the package catalog nor
+bundled into Open Dylan then you can use Git submodules, vendoring, etc.
 
 
 .. _dylan-package.json:
 
-The Package File - dylan-package.json
--------------------------------------
+The Package File -- dylan-package.json
+--------------------------------------
 
 Packages are described by a ``dylan-package.json`` file in the package's
 top-level directory. This file contains the name, description, dependencies,
@@ -121,7 +110,9 @@ url
   URL of the Git repository for the package.
 
 version
-  A string designating the `Semantic Version`_ of the package.
+  A string designating the `Semantic Version`_ of the package.  Note that in dependency
+  strings it is valid to omit the patch version if it is zero.  "1.2" is exactly
+  equivalent to "1.2.0".
 
 Optional Package Attributes
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~

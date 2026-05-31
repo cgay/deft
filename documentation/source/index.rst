@@ -1,8 +1,8 @@
 .. highlight:: shell
 
-********************
-deft - The Dylan CLI
-********************
+*********************
+deft -- The Dylan CLI
+*********************
 
 The :program:`deft` command-line tool makes Dylan development
 easier by taking care of some of the drudgery for you, including:
@@ -698,6 +698,8 @@ application`_), then run `deft update`_.
 .. index::
    single: deft publish subcommand
    single: subcommand; deft publish
+
+.. _deft publish:
 
 deft publish
 ------------
